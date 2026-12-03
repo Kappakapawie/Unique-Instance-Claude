@@ -5,10 +5,14 @@ program on the taskbar.
 
 ## Use
 
-In PowerShell, in this folder:
+Double-click `scripts\New-ClaudeInstance.cmd`, type the account's email, and
+a shortcut named `Claude - <email>` appears on the desktop and in the Start
+menu. Run it once per account.
+
+Or in PowerShell, in this folder:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\scripts\New-ClaudeInstance.ps1 -Mode Web
+powershell -ExecutionPolicy Bypass -File .\scripts\New-ClaudeInstance.ps1 -Email you@example.com
 ```
 
 | Mode | What it does | Status |
@@ -17,7 +21,8 @@ powershell -ExecutionPolicy Bypass -File .\scripts\New-ClaudeInstance.ps1 -Mode 
 | `Desktop` | Second Claude desktop app with its own data folder (`--user-data-dir`). | Experimental, untested |
 | `Remove` | Deletes the shortcuts the script made. | - |
 
-`-Name "Claude Work"` changes the shortcut name and profile.
+`-Email` names the shortcut and profile after the account; `-Name "Claude Work"`
+sets any other name instead.
 
 ## Known limits
 

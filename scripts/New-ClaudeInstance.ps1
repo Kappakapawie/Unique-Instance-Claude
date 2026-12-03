@@ -15,15 +15,27 @@
 
   Mode "Remove": deletes the shortcuts this script made (keeps profiles/data).
 
+  -Email names the shortcut and window after the account, e.g.
+  "Claude - you@example.com", and gives that account its own profile.
+  Without -Email or -Name, the script asks for the email.
+
 .EXAMPLE
-  .\New-ClaudeInstance.ps1 -Mode Web
-  .\New-ClaudeInstance.ps1 -Mode Desktop -Name "Claude Work"
+  .\New-ClaudeInstance.ps1 -Email you@example.com
+  .\New-ClaudeInstance.ps1 -Mode Desktop -Email work@example.com
+  .\New-ClaudeInstance.ps1 -Mode Remove -Email you@example.com
 #>
 param(
   [ValidateSet('Web', 'Desktop', 'Remove')]
   [string]$Mode = 'Web',
-  [string]$Name = 'Claude (Account 2)'
+  [string]$Email,
+  [string]$Name
 )
+
+if (-not $Name) {
+  if (-not $Email) { $Email = (Read-Host 'Email of the Claude account').Trim() }
+  if (-not $Email) { throw 'An email (or -Name) is needed to name the shortcut.' }
+  $Name = "Claude - $Email"
+}
 
 $ErrorActionPreference = 'Stop'
 $startMenu = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'
