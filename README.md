@@ -7,7 +7,8 @@ program on the taskbar.
 
 Double-click `scripts\New-ClaudeInstance.cmd`, type the account's email, and
 a shortcut named `Claude XX` appears on the desktop and in the Start menu,
-where `XX` is the first two letters of the email. Its icon shows those letters
+where `XX` is the first two letters of the email (3 or 4 if another account
+already has those two). Its icon shows those letters
 in a colour of its own. Start the account from that shortcut and pin it to the
 taskbar, so you can see which Claude you are in. Run it once per account.
 

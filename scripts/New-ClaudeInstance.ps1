@@ -17,6 +17,7 @@
 
   -Email gives the account its own profile/data folder and a short name: the
   first two letters of the email, e.g. "Claude KA" for kappa@example.com.
+  If another account already has those letters, it takes 3, then 4 letters.
   The shortcut gets that name and an icon showing the letters, so each
   account is easy to tell apart on the taskbar. -Short sets other letters
   (e.g. -Short KAP); -Name sets the whole shortcut name.
@@ -40,19 +41,45 @@ if (-not $Name -and -not $Email) {
   $Email = (Read-Host 'Email of the Claude account').Trim()
   if (-not $Email) { throw 'An email (or -Name) is needed to name the shortcut.' }
 }
-if (-not $Short) {
+$ErrorActionPreference = 'Stop'
+$startMenu = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'
+$desktop   = [Environment]::GetFolderPath('Desktop')
+
+# The account's shortcut "Claude XX", if one exists: $null if free, $true if it
+# belongs to the account with this slug, $false if another account has it.
+function Test-ShortcutOwner($ShortcutName, $Slug) {
+  $p = Join-Path $startMenu "$ShortcutName.lnk"
+  if (-not (Test-Path $p)) { return $null }
+  $lnkArgs = (New-Object -ComObject WScript.Shell).CreateShortcut($p).Arguments
+  return ($lnkArgs -like "*\$Slug`"*") -or ($lnkArgs -like "*`"$Slug`"*")
+}
+
+$autoShort = -not $Short
+if ($autoShort) {
   $source = if ($Email) { $Email.Split('@')[0] } else { $Name -replace '^Claude\b', '' }
   $letters = $source -replace '[^A-Za-z0-9]', ''
   $Short = $letters.Substring(0, [Math]::Min(2, $letters.Length))
 }
 $Short = $Short.ToUpper()
-if (-not $Name) { $Name = "Claude $Short" }
 
-$ErrorActionPreference = 'Stop'
-$startMenu = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'
-$desktop   = [Environment]::GetFolderPath('Desktop')
 # The data folder/profile follows the email, so renaming the shortcut keeps it.
-$idName    = if ($Email) { "Claude - $Email" } else { $Name }
+if ($Email) { $idName = "Claude - $Email" }
+
+# Two accounts with the same first letters: use 3, then 4 letters, so each
+# keeps its own shortcut (decision 0005).
+if ($autoShort -and $Email -and -not $Name) {
+  $slugFor = ($idName -replace '[^A-Za-z0-9]+', '-').Trim('-')
+  $maxLen = [Math]::Min(4, $letters.Length)
+  for ($len = $Short.Length; $len -le $maxLen; $len++) {
+    $try = $letters.Substring(0, $len).ToUpper()
+    if ((Test-ShortcutOwner "Claude $try" $slugFor) -ne $false) { $Short = $try; break }
+    if ($len -eq $maxLen) {
+      throw "Another account already uses 'Claude $try'. Pick other letters with -Short."
+    }
+  }
+}
+if (-not $Name) { $Name = "Claude $Short" }
+if (-not $Email) { $idName = $Name }
 $slug      = ($idName -replace '[^A-Za-z0-9]+', '-').Trim('-')
 $iconDir   = Join-Path $env:LOCALAPPDATA 'ClaudeInstances'
 $iconPath  = Join-Path $iconDir "$slug.ico"

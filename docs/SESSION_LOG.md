@@ -2,6 +2,22 @@
 
 Newest at the top.
 
+## 2026-12-03 (cloud session, later)
+
+**Done**
+- Short names grow to 3, then 4 letters when another account already has the
+  same `Claude XX` shortcut (decision 0005). Written in the cloud, **not run on
+  Windows yet**.
+
+**Next**
+1. Pull this branch, then run the test from the local session's "Next" step 1
+   with two accounts. To check the new rule, also try two emails that start
+   with the same two letters.
+
+**Blockers**: none.
+
+**Spec status**: no specs.
+
 ## 2026-12-03 (local session on the PC)
 
 **Done**
