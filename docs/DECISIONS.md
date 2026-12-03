@@ -18,3 +18,9 @@ The Store/MSIX Claude app registers `claude-desktop.exe` in
 `%LOCALAPPDATA%\Microsoft\WindowsApps`; started with `--user-data-dir`, it runs
 a second, separate copy (tested 2026-12-03 on version 18.19841.1). Desktop mode
 uses it and becomes the default, since only the desktop app has local folders.
+
+## 0004: Accounts are told apart by a short name on the shortcut and icon
+
+The desktop app's window title is always "Claude" and can't be set from
+outside, so each account's shortcut is named `Claude XX` (first two letters of
+the email) and gets a generated icon with those letters, visible on the taskbar.

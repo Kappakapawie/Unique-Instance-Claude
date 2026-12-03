@@ -6,8 +6,10 @@ program on the taskbar.
 ## Use
 
 Double-click `scripts\New-ClaudeInstance.cmd`, type the account's email, and
-a shortcut named `Claude - <email>` appears on the desktop and in the Start
-menu. Run it once per account.
+a shortcut named `Claude XX` appears on the desktop and in the Start menu,
+where `XX` is the first two letters of the email. Its icon shows those letters
+in a colour of its own. Start the account from that shortcut and pin it to the
+taskbar, so you can see which Claude you are in. Run it once per account.
 
 Or in PowerShell, in this folder:
 
@@ -21,8 +23,10 @@ powershell -ExecutionPolicy Bypass -File .\scripts\New-ClaudeInstance.ps1 -Email
 | `Web` | Separate Edge profile with claude.ai as an app window. No local folders. | Fallback |
 | `Remove` | Deletes the shortcuts the script made. | - |
 
-`-Email` names the shortcut and profile after the account; `-Name "Claude Work"`
-sets any other name instead.
+`-Email` gives the account its own data folder and its short name;
+`-Short KAP` sets other letters, `-Name "Claude Work"` the whole shortcut name.
+The app's own window title stays "Claude"; the short name is on the shortcut
+and taskbar icon.
 
 ## Known limits
 

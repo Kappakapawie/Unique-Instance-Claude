@@ -1,7 +1,11 @@
 # Design
 
 `scripts/New-ClaudeInstance.ps1` makes one shortcut per account (desktop and
-Start menu), named `Claude - <email>`.
+Start menu), named `Claude XX` with `XX` the first two letters of the email
+(`-Short` overrides). Its icon is a coloured square with those letters,
+written to `%LOCALAPPDATA%\ClaudeInstances\<slug>.ico`; the colour comes from
+a hash of the account. Data folders and profiles stay keyed by email, so
+renaming the shortcut keeps the sign-in.
 
 - **Desktop** (default): starts the Claude desktop app with
   `--user-data-dir=%APPDATA%\Claude-<slug>`. Electron allows one copy per data
