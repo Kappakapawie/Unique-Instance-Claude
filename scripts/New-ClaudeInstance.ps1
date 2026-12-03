@@ -15,12 +15,16 @@
 
   Mode "Remove": deletes the shortcuts this script made (keeps profiles/data).
 
-  -Email names the shortcut and window after the account, e.g.
-  "Claude - you@example.com", and gives that account its own profile.
+  -Email gives the account its own profile/data folder and a short name: the
+  first two letters of the email, e.g. "Claude KA" for kappa@example.com.
+  The shortcut gets that name and an icon showing the letters, so each
+  account is easy to tell apart on the taskbar. -Short sets other letters
+  (e.g. -Short KAP); -Name sets the whole shortcut name.
   Without -Email or -Name, the script asks for the email.
 
 .EXAMPLE
   .\New-ClaudeInstance.ps1 -Email you@example.com
+  .\New-ClaudeInstance.ps1 -Email work@example.com -Short WRK
   .\New-ClaudeInstance.ps1 -Mode Web -Email work@example.com
   .\New-ClaudeInstance.ps1 -Mode Remove -Email you@example.com
 #>
@@ -28,19 +32,89 @@ param(
   [ValidateSet('Desktop', 'Web', 'Remove')]
   [string]$Mode = 'Desktop',
   [string]$Email,
+  [string]$Short,
   [string]$Name
 )
 
-if (-not $Name) {
-  if (-not $Email) { $Email = (Read-Host 'Email of the Claude account').Trim() }
+if (-not $Name -and -not $Email) {
+  $Email = (Read-Host 'Email of the Claude account').Trim()
   if (-not $Email) { throw 'An email (or -Name) is needed to name the shortcut.' }
-  $Name = "Claude - $Email"
 }
+if (-not $Short) {
+  $source = if ($Email) { $Email.Split('@')[0] } else { $Name -replace '^Claude\b', '' }
+  $letters = $source -replace '[^A-Za-z0-9]', ''
+  $Short = $letters.Substring(0, [Math]::Min(2, $letters.Length))
+}
+$Short = $Short.ToUpper()
+if (-not $Name) { $Name = "Claude $Short" }
 
 $ErrorActionPreference = 'Stop'
 $startMenu = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'
 $desktop   = [Environment]::GetFolderPath('Desktop')
-$slug      = ($Name -replace '[^A-Za-z0-9]+', '-').Trim('-')
+# The data folder/profile follows the email, so renaming the shortcut keeps it.
+$idName    = if ($Email) { "Claude - $Email" } else { $Name }
+$slug      = ($idName -replace '[^A-Za-z0-9]+', '-').Trim('-')
+$iconDir   = Join-Path $env:LOCALAPPDATA 'ClaudeInstances'
+$iconPath  = Join-Path $iconDir "$slug.ico"
+
+# Writes an .ico of a coloured rounded square with the short name on it.
+# PNG-compressed icon entries (Windows Vista and later) keep it simple.
+function New-BadgeIcon($Text, $Seed, $Path) {
+  Add-Type -AssemblyName System.Drawing
+  $palette = @('#D97757', '#2F6FDE', '#2E9E5B', '#8E44AD', '#C0392B', '#16A085', '#B7950B', '#34495E')
+  $hash = 0; foreach ($c in $Seed.ToCharArray()) { $hash = ($hash * 31 + [int]$c) % 100003 }
+  $color = [System.Drawing.ColorTranslator]::FromHtml($palette[$hash % $palette.Count])
+  $pngs = foreach ($size in 16, 32, 48, 256) {
+    $bmp = New-Object System.Drawing.Bitmap $size, $size
+    $g = [System.Drawing.Graphics]::FromImage($bmp)
+    $g.SmoothingMode = 'AntiAlias'; $g.TextRenderingHint = 'AntiAliasGridFit'
+    $r = [Math]::Max(2, $size / 5); $d = 2 * $r; $e = $size - 1
+    $box = New-Object System.Drawing.Drawing2D.GraphicsPath
+    $box.AddArc(0, 0, $d, $d, 180, 90); $box.AddArc($e - $d, 0, $d, $d, 270, 90)
+    $box.AddArc($e - $d, $e - $d, $d, $d, 0, 90); $box.AddArc(0, $e - $d, $d, $d, 90, 90)
+    $box.CloseFigure()
+    $g.FillPath((New-Object System.Drawing.SolidBrush $color), $box)
+    $em = $size * $(if ($Text.Length -le 2) { 0.48 } else { 0.36 })
+    $font = New-Object System.Drawing.Font 'Segoe UI', $em, ([System.Drawing.FontStyle]::Bold), ([System.Drawing.GraphicsUnit]::Pixel)
+    $fmt = New-Object System.Drawing.StringFormat
+    $fmt.Alignment = 'Center'; $fmt.LineAlignment = 'Center'
+    $g.DrawString($Text, $font, [System.Drawing.Brushes]::White, (New-Object System.Drawing.RectangleF 0, 0, $size, $size), $fmt)
+    $g.Dispose()
+    $ms = New-Object System.IO.MemoryStream
+    if ($size -ge 256) {
+      $bmp.Save($ms, [System.Drawing.Imaging.ImageFormat]::Png)
+    } else {
+      # Classic 32-bit DIB entry: header, bottom-up BGRA rows, empty AND mask.
+      $w = New-Object System.IO.BinaryWriter $ms
+      $w.Write([uint32]40); $w.Write([int32]$size); $w.Write([int32]($size * 2))
+      $w.Write([uint16]1); $w.Write([uint16]32); $w.Write([uint32]0)
+      $w.Write([uint32]0); $w.Write([int32]0); $w.Write([int32]0); $w.Write([uint32]0); $w.Write([uint32]0)
+      for ($y = $size - 1; $y -ge 0; $y--) {
+        for ($x = 0; $x -lt $size; $x++) {
+          $px = $bmp.GetPixel($x, $y)
+          $w.Write([byte]$px.B); $w.Write([byte]$px.G); $w.Write([byte]$px.R); $w.Write([byte]$px.A)
+        }
+      }
+      $w.Write((New-Object byte[] ([Math]::Ceiling($size / 32) * 4 * $size)))
+      $w.Flush()
+    }
+    $bmp.Dispose()
+    , @($size, $ms.ToArray())
+  }
+  New-Item -ItemType Directory -Force -Path (Split-Path $Path) | Out-Null
+  $out = New-Object System.IO.BinaryWriter ([System.IO.File]::Create($Path))
+  $out.Write([uint16]0); $out.Write([uint16]1); $out.Write([uint16]$pngs.Count)
+  $offset = 6 + 16 * $pngs.Count
+  foreach ($p in $pngs) {
+    $s = if ($p[0] -ge 256) { 0 } else { $p[0] }
+    $out.Write([byte]$s); $out.Write([byte]$s); $out.Write([byte]0); $out.Write([byte]0)
+    $out.Write([uint16]1); $out.Write([uint16]32)
+    $out.Write([uint32]$p[1].Length); $out.Write([uint32]$offset)
+    $offset += $p[1].Length
+  }
+  foreach ($p in $pngs) { $out.Write($p[1]) }
+  $out.Close()
+}
 
 function New-Shortcut($Path, $Target, $Arguments, $Icon) {
   $shell = New-Object -ComObject WScript.Shell
@@ -84,7 +158,8 @@ switch ($Mode) {
     $edge = Find-Edge
     if (-not $edge) { throw 'Microsoft Edge not found.' }
     $launchArgs = "--profile-directory=`"$slug`" --app=https://claude.ai"
-    Add-Shortcuts $edge $launchArgs "$edge,0"
+    New-BadgeIcon $Short $slug $iconPath
+    Add-Shortcuts $edge $launchArgs "$iconPath,0"
     Start-Process $edge $launchArgs
     Write-Host ''
     Write-Host 'Next, in the window that opened:'
@@ -102,11 +177,14 @@ switch ($Mode) {
     $data = Join-Path $env:APPDATA "Claude-$slug"
     New-Item -ItemType Directory -Force -Path $data | Out-Null
     $launchArgs = "--user-data-dir=`"$data`""
-    Add-Shortcuts $exe $launchArgs $found.Icon
+    New-BadgeIcon $Short $slug $iconPath
+    Add-Shortcuts $exe $launchArgs "$iconPath,0"
     Start-Process $exe $launchArgs
     Write-Host ''
     Write-Host "Data folder: $data"
     Write-Host 'In the window that opened, sign in with this account.'
+    Write-Host "To see '$Short' on the taskbar, start this account from the '$Name'"
+    Write-Host "shortcut, then right-click its taskbar icon > Pin to taskbar."
     Write-Host 'If no second window opened (the first one just came to the front),'
     Write-Host 'this Claude version does not allow two copies; -Mode Web is a fallback'
     Write-Host 'without local folder access.'
@@ -117,5 +195,6 @@ switch ($Mode) {
       $p = Join-Path $dir "$Name.lnk"
       if (Test-Path $p) { Remove-Item $p; Write-Host "Removed: $p" }
     }
+    if (Test-Path $iconPath) { Remove-Item $iconPath; Write-Host "Removed: $iconPath" }
   }
 }
