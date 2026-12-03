@@ -1,3 +1,33 @@
 # Session log
 
 Newest at the top.
+
+## 2026-12-03 (cloud session)
+
+**Done**
+- Bootstrap: agent skills in `.claude/skills/`, `docs/agents/` config, doc stubs.
+- Tested on the user's PC:
+  - Web mode works, but it is just claude.ai in Edge: **no access to local
+    folders**, so it does not meet the user's need (a second account that can
+    work in folders on the PC).
+  - Desktop mode stops with "Claude is installed as a Store/MSIX app"; the
+    user's Claude desktop app is the Store version (18.19841.1, Dec 1 2026,
+    the newest). The script's message wrongly suggests `-Mode Web`.
+- Remote Control: the PC lists its folders, but they are not offered to cloud
+  sessions, even on the newest app version. Work continues in a local session.
+
+**Next** (in a local Claude Code session on the PC)
+1. Finish the grill: settle G1's metric and M1. Proposed: M1 = "a second
+   account can work in local folders"; Web mode stays but stops being the default.
+2. Look up the Store package facts (`Get-AppxPackage *Claude*`, its manifest's
+   Applications, app execution aliases in `%LOCALAPPDATA%\Microsoft\WindowsApps`,
+   `where.exe claude`) to see if the Store app can start a second copy with
+   its own data folder.
+3. Add a terminal mode: a shortcut that opens Claude Code with its own
+   `CLAUDE_CONFIG_DIR` per account, in a chosen folder. Proposed fallback that
+   should work regardless of the app.
+4. Fix the Desktop-mode error message so it no longer points to Web mode.
+
+**Blockers**: none for a local session.
+
+**Spec status**: no specs yet.
