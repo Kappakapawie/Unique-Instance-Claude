@@ -17,8 +17,8 @@ powershell -ExecutionPolicy Bypass -File .\scripts\New-ClaudeInstance.ps1 -Email
 
 | Mode | What it does | Status |
 |------|--------------|--------|
-| `Web` | Separate Edge profile with claude.ai as an app window. Install it as an app for its own taskbar icon. | Reliable |
-| `Desktop` | Second Claude desktop app with its own data folder (`--user-data-dir`). | Experimental, untested |
+| `Desktop` (default) | Second Claude desktop app with its own data folder (`--user-data-dir`), so it has its own sign-in and local folders. Works with the classic and the Store install. | Works (Store app 18.19841.1) |
+| `Web` | Separate Edge profile with claude.ai as an app window. No local folders. | Fallback |
 | `Remove` | Deletes the shortcuts the script made. | - |
 
 `-Email` names the shortcut and profile after the account; `-Name "Claude Work"`
@@ -26,14 +26,14 @@ sets any other name instead.
 
 ## Known limits
 
-- The Claude desktop app normally allows only one copy at a time; a second
-  launch just focuses the first window. `Desktop` mode tries to get round this
-  with a separate data folder and may not work on every version.
-- The Store/MSIX version of Claude can't take a data folder; use `Web`.
-- Windows groups taskbar icons by app identity, so two desktop-app copies may
-  still share one icon. An installed web app always gets its own.
+- The Claude desktop app allows one copy per data folder; each account's
+  shortcut uses its own folder, `%APPDATA%\Claude-<name>`. A future app
+  version could change this.
+- The Store app is started through its `claude-desktop.exe` alias in
+  `%LOCALAPPDATA%\Microsoft\WindowsApps`.
 
 ## Status
 
-Written without access to a Windows PC; not yet tested. See `docs/` once the
-first local session has set it up.
+Desktop mode tested on Windows 10 with the Store app 18.19841.1: two accounts
+signed in at once, each with local folders and its own taskbar icon. See
+`docs/` for goals, milestones and decisions.

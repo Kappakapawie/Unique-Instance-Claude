@@ -3,15 +3,15 @@
   Creates a second Claude for another account, with its own taskbar icon.
 
 .DESCRIPTION
-  Mode "Web" (reliable): a separate Edge profile that opens claude.ai as an
-  app window. Sign in there with your second account, then use Edge's
-  "Install this site as an app" so it gets its own taskbar icon.
+  Mode "Desktop" (default): starts a second Claude desktop app with its own
+  data folder, so it can sign in to another account and work in local
+  folders. Works with the classic install (%LOCALAPPDATA%\AnthropicClaude)
+  and the Store/MSIX app (through its claude-desktop.exe alias).
 
-  Mode "Desktop" (experimental): starts a second Claude desktop app with its
-  own data folder, so it can sign in to another account. Only works for the
-  classic install in %LOCALAPPDATA%\AnthropicClaude; the Store/MSIX version
-  can't take a separate data folder. Windows may still group both windows
-  under one taskbar icon.
+  Mode "Web" (fallback): a separate Edge profile that opens claude.ai as an
+  app window. No access to local folders. Sign in there with your second
+  account, then use Edge's "Install this site as an app" so it gets its own
+  taskbar icon.
 
   Mode "Remove": deletes the shortcuts this script made (keeps profiles/data).
 
@@ -21,12 +21,12 @@
 
 .EXAMPLE
   .\New-ClaudeInstance.ps1 -Email you@example.com
-  .\New-ClaudeInstance.ps1 -Mode Desktop -Email work@example.com
+  .\New-ClaudeInstance.ps1 -Mode Web -Email work@example.com
   .\New-ClaudeInstance.ps1 -Mode Remove -Email you@example.com
 #>
 param(
-  [ValidateSet('Web', 'Desktop', 'Remove')]
-  [string]$Mode = 'Web',
+  [ValidateSet('Desktop', 'Web', 'Remove')]
+  [string]$Mode = 'Desktop',
   [string]$Email,
   [string]$Name
 )
@@ -66,6 +66,19 @@ function Find-Edge {
   $paths | Where-Object { $_ -and (Test-Path $_) } | Select-Object -First 1
 }
 
+# Classic install first; otherwise the Store app's execution alias, which runs
+# the packaged Claude.exe and passes arguments through (decision 0003).
+function Find-ClaudeDesktop {
+  $classic = Join-Path $env:LOCALAPPDATA 'AnthropicClaude\claude.exe'
+  if (Test-Path $classic) { return @{ Exe = $classic; Icon = "$classic,0" } }
+  $alias = Join-Path $env:LOCALAPPDATA 'Microsoft\WindowsApps\claude-desktop.exe'
+  $pkg = Get-AppxPackage -Name 'Claude' -ErrorAction SilentlyContinue | Select-Object -First 1
+  if ($pkg -and (Test-Path $alias)) {
+    $icon = Join-Path $pkg.InstallLocation 'app\Claude.exe'
+    return @{ Exe = $alias; Icon = "$icon,0" }
+  }
+}
+
 switch ($Mode) {
   'Web' {
     $edge = Find-Edge
@@ -81,22 +94,22 @@ switch ($Mode) {
   }
 
   'Desktop' {
-    $exe = Join-Path $env:LOCALAPPDATA 'AnthropicClaude\claude.exe'
-    if (-not (Test-Path $exe)) {
-      if (Get-AppxPackage -Name '*Claude*' -ErrorAction SilentlyContinue) {
-        throw 'Claude is installed as a Store/MSIX app, which cannot use a second data folder. Use -Mode Web.'
-      }
-      throw "Claude desktop not found at $exe. Use -Mode Web."
+    $found = Find-ClaudeDesktop
+    if (-not $found) {
+      throw 'Claude desktop app not found. Install it from claude.ai/download or the Microsoft Store, then run this again.'
     }
+    $exe = $found.Exe
     $data = Join-Path $env:APPDATA "Claude-$slug"
     New-Item -ItemType Directory -Force -Path $data | Out-Null
     $launchArgs = "--user-data-dir=`"$data`""
-    Add-Shortcuts $exe $launchArgs "$exe,0"
+    Add-Shortcuts $exe $launchArgs $found.Icon
     Start-Process $exe $launchArgs
     Write-Host ''
     Write-Host "Data folder: $data"
+    Write-Host 'In the window that opened, sign in with this account.'
     Write-Host 'If no second window opened (the first one just came to the front),'
-    Write-Host 'this Claude version does not allow two copies. Use -Mode Web.'
+    Write-Host 'this Claude version does not allow two copies; -Mode Web is a fallback'
+    Write-Host 'without local folder access.'
   }
 
   'Remove' {
