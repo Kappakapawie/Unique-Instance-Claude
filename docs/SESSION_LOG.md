@@ -2,6 +2,30 @@
 
 Newest at the top.
 
+## 2026-12-03 (local session on the PC)
+
+**Done**
+- Grill settled: G1 metric (two desktop-app windows, two accounts, local
+  folders, own taskbar icons); M1 = second account in the desktop app, active.
+- Found the Store app's `claude-desktop.exe` alias; `--user-data-dir` runs a
+  second copy. Tested by hand (`%APPDATA%\Claude-test`): sign-in, local
+  folders and separate taskbar icon all work (decision 0003).
+- Desktop mode is now the default and supports the Store app; the error
+  message no longer points to Web mode.
+- Short names: shortcut `Claude XX` (first two letters of the email, `-Short`
+  overrides) with a generated letter icon (decision 0004).
+
+**Next**
+1. Run `scripts\New-ClaudeInstance.cmd` once per account; check each shortcut
+   opens its own window and the pinned taskbar icon shows its letters. If so,
+   mark M1 done.
+2. The hand test's data folder `%APPDATA%\Claude-test` is not used by the
+   script's shortcuts; delete it once the new shortcuts are signed in.
+
+**Blockers**: none.
+
+**Spec status**: no specs (small changes, done directly).
+
 ## 2026-12-03 (cloud session)
 
 **Done**
