@@ -17,6 +17,9 @@ Newest at the top.
   sessions, even on the newest app version. Work continues in a local session.
 
 **Next** (in a local Claude Code session on the PC)
+0. User requirement: the second account must run in the **Claude desktop app**,
+   not the web version (Web mode is a fallback only). The installed app is the
+   Store/MSIX version, so step 2 decides whether that is possible.
 1. Finish the grill: settle G1's metric and M1. Proposed: M1 = "a second
    account can work in local folders"; Web mode stays but stops being the default.
 2. Look up the Store package facts (`Get-AppxPackage *Claude*`, its manifest's
